@@ -54,11 +54,49 @@ function isOwn(url) {
   }
 }
 
+// Eigene Seiten in einem neuen Fenster (target="_blank", z. B. 3D-Ansicht, Probe-PDF):
+// eigenes Fenster statt das Hauptfenster zu ersetzen – sonst gibt es keinen Weg zurück.
+// PDFs/Bilder zeigt die Web-App selbst mit „Zurück“ (components/doc-viewer.tsx).
+function openChild(parent, url) {
+  const child = new BrowserWindow({
+    width: 1000,
+    height: 800,
+    parent,
+    title: "Jarvis ProMont",
+    icon: path.join(__dirname, "..", "build", "icon.png"),
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
+  });
+  guard(child);
+  child.loadURL(url);
+  return child;
+}
+
+// Zurück wie im Browser: Alt+← und die Zurück-Taste der Maus
+function backKeys(win) {
+  const back = () => win.webContents.navigationHistory.canGoBack() && win.webContents.navigationHistory.goBack();
+  win.webContents.on("before-input-event", (e, input) => {
+    if (input.type !== "keyDown") return;
+    if ((input.alt && input.key === "ArrowLeft") || input.key === "BrowserBack") {
+      e.preventDefault();
+      back();
+    } else if (input.alt && input.key === "ArrowRight" && win.webContents.navigationHistory.canGoForward()) {
+      e.preventDefault();
+      win.webContents.navigationHistory.goForward();
+    }
+  });
+  win.on("app-command", (_e, cmd) => {
+    if (cmd === "browser-backward") back();
+    else if (cmd === "browser-forward" && win.webContents.navigationHistory.canGoForward()) win.webContents.navigationHistory.goForward();
+  });
+}
+
 // Fremde Links (Lexware, PDFs auf anderen Seiten) im normalen Browser öffnen
 function guard(win) {
+  backKeys(win);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isOwn(url) && !/\/api\/lexware\/pdf\//.test(url)) {
-      win.loadURL(url);
+      openChild(main && !main.isDestroyed() ? main : undefined, url);
       return { action: "deny" };
     }
     if (/^https?:/.test(url)) shell.openExternal(url);
