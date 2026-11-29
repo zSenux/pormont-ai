@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ServiceWorkerSetup } from "@/components/pwa";
+import { DocViewer } from "@/components/doc-viewer";
 import { THEME_SCRIPT } from "@/lib/theme-script";
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh">
         {children}
         <ServiceWorkerSetup />
+        <DocViewer />
       </body>
     </html>
   );
