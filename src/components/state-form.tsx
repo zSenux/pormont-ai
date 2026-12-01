@@ -14,6 +14,7 @@ export function StateForm({
   submitClass = "btn-primary",
   reset = false,
   onOk,
+  after,
 }: {
   action: (prev: Result, form: FormData) => Promise<Result>;
   children: ReactNode;
@@ -22,6 +23,8 @@ export function StateForm({
   submitClass?: string;
   reset?: boolean;
   onOk?: () => void;
+  /** steht unter dem Knopf, gehört aber noch zum Formular (z. B. „In Outlook öffnen“) */
+  after?: ReactNode;
 }) {
   const [state, run, pending] = useActionState(action, undefined);
   const ref = useRef<HTMLFormElement>(null);
@@ -43,6 +46,7 @@ export function StateForm({
         {state?.error && <p className="text-sm text-bad" role="alert">{state.error}</p>}
         {state?.ok && <p className="flex items-center gap-1 text-sm text-ok"><Check className="size-4" /> {state.ok}</p>}
       </div>
+      {after}
     </form>
   );
 }

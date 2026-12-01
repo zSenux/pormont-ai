@@ -8,6 +8,7 @@ import { formatDate, formatDateTime, todayYmd } from "@/lib/berlin";
 import { blocksFor, bookConfig, fillBlock, missingForInvoices } from "@/lib/buchhaltung/config";
 import { previewNumber, customerName, deductionIds, isOverdue, readDeductions, PAYMENT_METHODS, readParty, statusText, ymdOf, openCentsOf } from "@/lib/buchhaltung/docs";
 import { fmtEuroCents, fmtNum, fmtPrice, lineNetCents, readLines } from "@/lib/buchhaltung/money";
+import { mailConfigured } from "@/lib/mail/config";
 import { defaultDocMail, defaultDunningMail } from "@/lib/buchhaltung/send";
 import { DUNNING_LABEL } from "@/lib/buchhaltung/pdf";
 import { docLabel } from "@/lib/buchhaltung/types";
@@ -171,7 +172,7 @@ export default async function BelegPage({ params }: { params: Promise<{ id: stri
           {d.status !== "STORNIERT" && hasPdf && (
             <details id="senden" className="card scroll-mt-20 p-4" open={!d.sentAt}>
               <summary className="cursor-pointer font-semibold">{d.sentAt ? "Erneut per Mail senden" : `${label} per Mail senden`}</summary>
-              <div className="mt-3"><SendDocForm docId={d.id} d={mail} xmlOption={d.kind !== "ANGEBOT" && !d.imported} label={`${label} senden`} /></div>
+              <div className="mt-3"><SendDocForm docId={d.id} d={mail} xmlOption={d.kind !== "ANGEBOT" && !d.imported} label={`${label} senden`} mailbox={mailConfigured()} /></div>
             </details>
           )}
 
@@ -207,7 +208,7 @@ export default async function BelegPage({ params }: { params: Promise<{ id: stri
                   ))}
                 </ul>
               )}
-              {dunningMail && lastDunning && <div className="rounded-2xl border border-line p-3"><p className="mb-2 text-sm font-medium">{DUNNING_LABEL[lastDunning.level]} senden</p><SendDunningForm dunningId={lastDunning.id} d={dunningMail} /></div>}
+              {dunningMail && lastDunning && <div className="rounded-2xl border border-line p-3"><p className="mb-2 text-sm font-medium">{DUNNING_LABEL[lastDunning.level]} senden</p><SendDunningForm dunningId={lastDunning.id} d={dunningMail} mailbox={mailConfigured()} /></div>}
               {overdue && d.dunningLevel < 3 && (!lastDunning || lastDunning.sentAt) && (
                 <ResultButton action={createDunningAction.bind(null, d.id)} className="btn-primary">{DUNNING_LABEL[d.dunningLevel + 1]} erstellen</ResultButton>
               )}

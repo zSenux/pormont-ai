@@ -94,14 +94,11 @@ export default async function AuftragDetail({ params }: { params: Promise<{ id: 
         ) : (
           <p className="text-sm text-steel">{o.quote ? `Angebot ${o.quote.number ?? ""} wurde angenommen. ` : ""}Die Auftragsbestätigung ist fertig – Text prüfen und mit einem Klick an den Kunden senden. Positionen, Preise und Bausteine (VOB/B, AGB …) kommen aus dem Angebot.</p>
         )}
-        {mailConfigured() ? (
-          <details open={!o.confirmationSentAt} className="group">
-            <summary className="cursor-pointer text-sm font-medium text-brand group-open:mb-2">{o.confirmationSentAt ? "Noch einmal senden" : "Mail an den Kunden"}</summary>
-            <SendConfirmationForm orderId={o.id} d={abMail} />
-          </details>
-        ) : (
-          <p className="text-sm text-warn">Zum Senden zuerst das Firmenpostfach verbinden (Einstellungen → Verbindungen). Das PDF kannst du schon ansehen und herunterladen.</p>
-        )}
+        <details open={!o.confirmationSentAt} className="group">
+          <summary className="cursor-pointer text-sm font-medium text-brand group-open:mb-2">{o.confirmationSentAt ? "Noch einmal senden" : "Mail an den Kunden"}</summary>
+          {!mailConfigured() && <p className="mb-2 text-sm text-warn">Direkt aus Jarvis senden geht erst mit verbundenem Firmenpostfach (Einstellungen → Verbindungen). „In Outlook öffnen“ geht schon.</p>}
+          <SendConfirmationForm orderId={o.id} d={abMail} mailbox={mailConfigured()} />
+        </details>
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
