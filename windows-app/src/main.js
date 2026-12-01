@@ -11,6 +11,7 @@ const SETTINGS = path.join(app.getPath("userData"), "einstellungen.json");
 const DEFAULTS = { server: "", shortcut: "Control+Space", autostart: true, deviceId: "", remoteEnabled: false, remoteAsked: false };
 const remote = require("./remote");
 const updater = require("./updater");
+const outlook = require("./outlook");
 let settings = load();
 let main = null;
 let mini = null;
@@ -281,6 +282,15 @@ ipcMain.handle("jarvis:hideMini", () => mini && mini.hide());
 ipcMain.handle("jarvis:pcPoke", () => remote.poke());
 ipcMain.handle("jarvis:remote", () => ({ enabled: settings.remoteEnabled, ...remote.state() }));
 ipcMain.on("banner:stop", () => remote.emergencyStop());
+// Beleg-Mail mit PDF in Outlook öffnen – nur für Seiten vom eigenen Server
+ipcMain.handle("jarvis:openMailDraft", async (e, name, bytes) => {
+  if (!e.senderFrame || !isOwn(e.senderFrame.url)) return { ok: false, error: "Nicht erlaubt." };
+  try {
+    return await outlook.openMailDraft(name, bytes);
+  } catch (err) {
+    return { ok: false, error: `Outlook konnte nicht geöffnet werden (${err && err.message ? err.message : err}).` };
+  }
+});
 
 app.whenReady().then(() => {
   app.setAppUserModelId("gmbh.promont.jarvis");

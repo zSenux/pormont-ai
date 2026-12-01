@@ -49,22 +49,28 @@ export async function defaultDocMail(docId: string, userName: string) {
   };
 }
 
-/** Beleg per Mail senden (PDF mit E-Rechnung, optional XRechnung-XML) */
-export async function sendDoc(docId: string, input: SendInput, user: Actor) {
-  if (!mailConfigured()) throw new BookError("Das E-Mail-Postfach ist noch nicht verbunden (Einstellungen → Verbindungen).");
-  const m = sendInput.parse(input);
+/** Anhänge eines festgeschriebenen Belegs (PDF mit E-Rechnung, optional XRechnung-XML) – immer aus der Datenbank */
+export async function docAttachments(docId: string, xml: boolean) {
   const d = await db.salesDoc.findUnique({ where: { id: docId } });
   if (!d) throw new BookError("Beleg nicht gefunden.");
   if (d.status === "ENTWURF" || !d.number) throw new BookError("Bitte den Beleg zuerst festschreiben – Entwürfe werden nicht verschickt.");
   const pdf = await docPdfBytes(d.id);
   if (!pdf) throw new BookError("Zu diesem Beleg gibt es kein PDF.");
   const attachments = [{ filename: `${docLabel(d)}_${d.number}.pdf`, content: Buffer.from(pdf.bytes), contentType: "application/pdf" }];
-  if (m.xml && d.kind !== "ANGEBOT" && !d.imported) {
+  if (xml && d.kind !== "ANGEBOT" && !d.imported) {
     const data = await docData(d);
     const gaps = xrechnungGaps(data);
     if (gaps.length) throw new BookError(`Für die XRechnung fehlt: ${gaps.join(", ")}.`);
     attachments.push({ filename: `XRechnung_${d.number}.xml`, content: Buffer.from(buildCii(data, "xrechnung"), "utf8"), contentType: "application/xml" });
   }
+  return { d, attachments };
+}
+
+/** Beleg per Mail senden (PDF mit E-Rechnung, optional XRechnung-XML) */
+export async function sendDoc(docId: string, input: SendInput, user: Actor) {
+  if (!mailConfigured()) throw new BookError("Das E-Mail-Postfach ist noch nicht verbunden (Einstellungen → Verbindungen).");
+  const m = sendInput.parse(input);
+  const { d, attachments } = await docAttachments(docId, m.xml);
   try {
     await sendMail({ to: m.an, cc: m.cc, subject: m.betreff, text: m.text, attachments, signature: "system" });
   } catch (e) {
@@ -121,14 +127,20 @@ export async function defaultDunningMail(dunningId: string, userName: string) {
   };
 }
 
-export async function sendDunning(dunningId: string, input: Omit<SendInput, "xml">, user: Actor) {
-  if (!mailConfigured()) throw new BookError("Das E-Mail-Postfach ist noch nicht verbunden (Einstellungen → Verbindungen).");
-  const m = sendInput.omit({ xml: true }).parse(input);
-  const dn = await db.dunning.findUnique({ where: { id: dunningId }, include: { doc: { select: { id: true, number: true, pdf: true } } } });
+/** Anhänge einer Mahnung: Mahnung + Original-Rechnung als PDF */
+export async function dunningAttachments(dunningId: string) {
+  const dn = await db.dunning.findUnique({ where: { id: dunningId }, include: { doc: { select: { id: true, number: true } } } });
   if (!dn) throw new BookError("Mahnung nicht gefunden.");
   const attachments = [{ filename: `${DUNNING_LABEL[dn.level].replace(/[ .]/g, "")}_${dn.doc.number}.pdf`, content: Buffer.from(dn.pdf), contentType: "application/pdf" }];
   const docPdf = await docPdfBytes(dn.doc.id);
   if (docPdf) attachments.push({ filename: `Rechnung_${dn.doc.number}.pdf`, content: Buffer.from(docPdf.bytes), contentType: "application/pdf" });
+  return { dn, attachments };
+}
+
+export async function sendDunning(dunningId: string, input: Omit<SendInput, "xml">, user: Actor) {
+  if (!mailConfigured()) throw new BookError("Das E-Mail-Postfach ist noch nicht verbunden (Einstellungen → Verbindungen).");
+  const m = sendInput.omit({ xml: true }).parse(input);
+  const { dn, attachments } = await dunningAttachments(dunningId);
   try {
     await sendMail({ to: m.an, cc: m.cc, subject: m.betreff, text: m.text, attachments, signature: "system" });
   } catch (e) {

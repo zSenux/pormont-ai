@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Send } from "lucide-react";
 import { StateForm } from "@/components/state-form";
+import { OutlookButtons } from "@/components/outlook-mail";
 import { downPaymentAction, paymentAction, sendDocAction, sendDunningAction } from "@/app/actions/buchhaltung";
 
 type Result = { ok?: string; error?: string } | undefined | void;
@@ -70,18 +71,18 @@ function MailFields({ d, xmlOption }: { d: MailDefaults; xmlOption?: boolean }) 
   );
 }
 
-export function SendDocForm({ docId, d, xmlOption, label }: { docId: string; d: MailDefaults; xmlOption: boolean; label: string }) {
+export function SendDocForm({ docId, d, xmlOption, label, mailbox }: { docId: string; d: MailDefaults; xmlOption: boolean; label: string; mailbox: boolean }) {
   return (
-    <StateForm action={sendDocAction.bind(null, docId)} submit={<><Send className="size-4" /> {label}</>}>
+    <StateForm action={sendDocAction.bind(null, docId)} submit={<><Send className="size-4" /> {label}</>} after={<OutlookButtons art="beleg" id={docId} mailbox={mailbox} />}>
       <MailFields d={d} xmlOption={xmlOption} />
       <p className="text-xs text-steel">Die Mail geht vom Firmenpostfach raus (mit PDF im Anhang) und liegt danach im Ordner „Gesendet“.</p>
     </StateForm>
   );
 }
 
-export function SendDunningForm({ dunningId, d }: { dunningId: string; d: MailDefaults }) {
+export function SendDunningForm({ dunningId, d, mailbox }: { dunningId: string; d: MailDefaults; mailbox: boolean }) {
   return (
-    <StateForm action={sendDunningAction.bind(null, dunningId)} submit={<><Send className="size-4" /> Mahnung senden</>}>
+    <StateForm action={sendDunningAction.bind(null, dunningId)} submit={<><Send className="size-4" /> Mahnung senden</>} after={<OutlookButtons art="mahnung" id={dunningId} mailbox={mailbox} />}>
       <MailFields d={d} />
       <p className="text-xs text-steel">Anhänge: Mahnung und Original-Rechnung als PDF.</p>
     </StateForm>
